@@ -1,7 +1,8 @@
 name = "uni-alert-bot"
 main = "src/worker.js"
 compatibility_date = "2026-09-01"
-workers_dev = false          # no public web address: the bot only runs on its schedule
+workers_dev = true           # one public address, used only by Telegram (needs a secret header)
+preview_urls = false
 
 [triggers]
 crons = ["*/5 * * * *"]      # every 5 minutes

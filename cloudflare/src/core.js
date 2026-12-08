@@ -4,24 +4,17 @@ import { classifyByRules, parseFrom } from '../../src/classifier.js';
 import { cleanText } from '../../src/clean.js';
 import { systemPrompt, requestBody, buildUserText, extractText, validate } from '../../src/ai-shared.js';
 import { listRecent, getMessage } from './gmail-rest.js';
+import { makeNet, sendTelegram } from './net.js';
+import { accessToken } from './google.js';
+import { runDueReminders, EMAIL_TAG } from './dues.js';
 
 const REQUIRED = ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'GEMINI_API_KEY', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REFRESH_TOKEN'];
 const DEFAULT_MODELS = 'gemini-3.5-flash-lite,gemini-3.5-flash,gemini-2.5-flash';
-const SUBREQUEST_LIMIT = 48;     // Cloudflare's free plan allows 50 outgoing requests per run
+const SUBREQUEST_LIMIT = 40;     // Cloudflare's free plan allows 50 outgoing requests per run; the rest is kept for reminders
 const PER_MESSAGE_RESERVE = 6;   // worst case for one email: read + 3 Gemini tries + Telegram + save
 const MAX_SEEN = 300;
 
-// Counts every outgoing request so one run never goes over the limit.
-function makeNet() {
-  const net = { n: 0 };
-  net.fetch = (url, init = {}) => {
-    net.n++;
-    return fetch(url, { ...init, signal: AbortSignal.timeout(20_000) });
-  };
-  return net;
-}
-
-const freshState = () => ({ initialized: false, seen: [], history: [], lastMorning: '', lastAuthAlert: 0 });
+const freshState = () => ({ initialized: false, seen: [], history: [], lastMorning: '', lastAuthAlert: 0, lastDueCheck: '' });
 
 async function loadState(env, net) {
   net.n++;
@@ -34,32 +27,6 @@ async function saveState(env, net, state) {
   state.history = state.history.slice(-100);
   net.n++;
   await env.STATE.put('state', JSON.stringify(state));
-}
-
-async function accessToken(env, net) {
-  const res = await net.fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      client_id: env.GOOGLE_CLIENT_ID,
-      client_secret: env.GOOGLE_CLIENT_SECRET,
-      refresh_token: env.GOOGLE_REFRESH_TOKEN,
-      grant_type: 'refresh_token',
-    }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.access_token) throw new Error(`Google token refresh failed: ${data.error ?? res.status}`);
-  return data.access_token;
-}
-
-// Never log this URL: it contains the bot token. Plain text only, so email text cannot inject formatting.
-async function sendTelegram(env, net, text) {
-  const res = await net.fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: String(text).slice(0, 4000), disable_web_page_preview: true }),
-  });
-  if (!res.ok) throw new Error(`Telegram sendMessage failed with HTTP ${res.status}`);
 }
 
 async function analyze(env, net, email) {
@@ -150,6 +117,11 @@ async function poll(env, net, token, state) {
     }
     try {
       const email = await getMessage(net, token, m.id);
+      if (email.subject.startsWith(EMAIL_TAG) && parseFrom(email.from).addr === String(env.GOOGLE_LOGIN_HINT ?? '').toLowerCase()) {
+        state.seen.push(m.id);           // the bot's own deadline email: never alert about it
+        dirty = true;
+        continue;
+      }
       const d = await decide(env, net, email);
       console.log(JSON.stringify({ level: d.level, reason: d.reason, from: parseFrom(email.from).addr, subject: email.subject }));
 
@@ -224,6 +196,11 @@ export async function run(env, now = new Date()) {
     const token = await accessToken(env, net);
     await poll(env, net, token, state);
     await morningCheck(env, net, state, now);
+    const checked = await runDueReminders(env, net, () => token, now, state.lastDueCheck);
+    if (checked) {
+      state.lastDueCheck = checked;
+      await saveState(env, net, state);
+    }
   } catch (e) {
     await onFailure(env, net, e, state);
   }

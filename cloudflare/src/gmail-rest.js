@@ -49,3 +49,20 @@ export async function getMessage(net, token, id) {
   const body = (out.plain.join('\n') || htmlToText(out.html.join('\n'))).slice(0, MAX_BODY);
   return { id, from: headers.from ?? '', subject: headers.subject ?? '(no subject)', date: headers.date ?? '', body };
 }
+
+// ---- helpers for Telegram commands ----
+export async function listLatest(net, token, max) {
+  const q = encodeURIComponent('in:inbox');
+  const res = await net.fetch(`${api}?q=${q}&maxResults=${Math.min(Number(max) || 5, 20)}`, { headers: auth(token) });
+  if (!res.ok) throw new Error(`Gmail list failed: HTTP ${res.status}`);
+  return (await res.json()).messages ?? []; // newest first
+}
+
+export async function getHeaders(net, token, id) {
+  const url = `${api}/${encodeURIComponent(id)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`;
+  const res = await net.fetch(url, { headers: auth(token) });
+  if (!res.ok) throw new Error(`Gmail get failed: HTTP ${res.status}`);
+  const data = await res.json();
+  const h = Object.fromEntries((data.payload?.headers ?? []).map((x) => [x.name.toLowerCase(), x.value]));
+  return { id, from: h.from ?? '', subject: h.subject ?? '(no subject)', date: h.date ?? '' };
+}

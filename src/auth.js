@@ -4,8 +4,12 @@ import crypto from 'node:crypto';
 import { readFile, writeFile, chmod } from 'node:fs/promises';
 import { p } from './paths.js';
 
-// Phase 1 only needs to read Gmail. Classroom scopes are added in Phase 2.
-export const SCOPES = ['https://www.googleapis.com/auth/gmail.readonly'];
+// Read Gmail, and send (only used by the cloud bot to email you deadline reminders).
+// Classroom scopes are added in a later phase.
+export const SCOPES = [
+  'https://www.googleapis.com/auth/gmail.readonly',
+  'https://www.googleapis.com/auth/gmail.send',
+];
 
 const CREDENTIALS = p('credentials.json');
 const TOKEN = p('token.json');
