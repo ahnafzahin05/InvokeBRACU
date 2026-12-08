@@ -111,7 +111,7 @@ async function poll(auth, cfg, state) {
 async function morningCheck(cfg, state) {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: cfg.timezone, year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hour12: false,
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).formatToParts(new Date());
   const get = (t) => parts.find((x) => x.type === t).value;
   const today = `${get('year')}-${get('month')}-${get('day')}`;

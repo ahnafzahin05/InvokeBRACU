@@ -1,0 +1,15 @@
+{
+  "name": "uni-alert-bot-cloudflare",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "secrets": "node scripts/push-secrets.mjs",
+    "logs": "wrangler tail",
+    "test": "node test/mock-run.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
