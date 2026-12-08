@@ -1,0 +1,98 @@
+{
+  "semester": "Fall-2026",
+  "timezone": "Asia/Dhaka",
+  "morningCheck": "06:30",
+  "pollMinutes": 5,
+  "lookbackDays": 3,
+  "maxPerPoll": 50,
+  "maxLlmCallsPerPoll": 25,
+  "emergencyAppeals": false,
+  "courses": [
+    "CSE220",
+    "CSE250",
+    "MAT216",
+    "STA201"
+  ],
+  "slack": {
+    "senderDomains": [
+      "slack.com"
+    ],
+    "subjectPatterns": [
+      "has mentioned",
+      "mentioned you",
+      "mentioned everyone",
+      "mentioned channel",
+      "sent you a direct message"
+    ]
+  },
+  "classroom": {
+    "senderDomains": [
+      "classroom.google.com"
+    ],
+    "materialSubjects": [
+      "new material"
+    ],
+    "assignmentSubjects": [
+      "new assignment",
+      "new question",
+      "new quiz assignment",
+      "assignment"
+    ]
+  },
+  "priorityNames": [
+    "office of the registrar",
+    "registrar"
+  ],
+  "noiseSenders": [
+    "announcement@g.bracu.ac.bd",
+    "bracu-cse@g.bracu.ac.bd"
+  ],
+  "trustedDomains": [
+    "bracu.ac.bd"
+  ],
+  "urgentPhrases": [
+    "will remain closed",
+    "university is closed",
+    "university will be closed",
+    "closure",
+    "no classes",
+    "no class",
+    "classes are suspended",
+    "classes will not",
+    "class cancelled",
+    "class canceled",
+    "cancelled",
+    "canceled",
+    "postponed",
+    "rescheduled",
+    "class off",
+    "suspended",
+    "room change",
+    "venue change",
+    "makeup class",
+    "make-up class",
+    "shifted to",
+    "exam schedule",
+    "exam routine",
+    "midterm schedule"
+  ],
+  "importantPhrases": [
+    "exam",
+    "midterm",
+    "quiz",
+    "deadline",
+    "submission",
+    "assignment",
+    "lab",
+    "due",
+    "viva",
+    "presentation",
+    "result",
+    "marks",
+    "syllabus",
+    "attendance",
+    "advising",
+    "schedule",
+    "class test"
+  ]
+}
